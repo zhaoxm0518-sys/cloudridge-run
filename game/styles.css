@@ -1,0 +1,10 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #191126; min-height: 100%; }
+body { display: grid; place-items: center; font-family: Georgia, "Songti SC", serif; }
+#stage { position: relative; width: min(100vw, 160vh); }
+#game {
+  display: block; width: 100%; height: auto; aspect-ratio: 8 / 5;
+  background: #2a1b3d; box-shadow: 0 24px 80px rgba(0,0,0,.55);
+  cursor: crosshair; touch-action: none;
+}
+#fallback { color: #d8c9a3; text-align: center; font-size: 14px; margin: 8px 0 14px; }
