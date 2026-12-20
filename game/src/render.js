@@ -109,6 +109,18 @@ function drawSky(ctx, f, t) {
   ctx.arc(sunX, sunY, 46, 0, Math.PI * 2);
   ctx.fillStyle = "#ffe3a3";
   ctx.fill();
+  // Horizontal flare streak through the sun, the classic dusk shot.
+  const flare = ctx.createLinearGradient(sunX - 430, sunY, sunX + 430, sunY);
+  flare.addColorStop(0, "rgba(255,190,110,0)");
+  flare.addColorStop(0.5, "rgba(255,220,160,.55)");
+  flare.addColorStop(1, "rgba(255,190,110,0)");
+  ctx.fillStyle = flare;
+  ctx.fillRect(sunX - 430, sunY - 3, 860, 6);
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 58, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,230,180,.5)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
 
   // Far ridge silhouettes, two layers of parallax, snow on the crests.
   for (const [base, amp, color, par] of [
@@ -271,9 +283,24 @@ function drawVillage(ctx, f, project) {
     ctx.closePath();
     ctx.fill();
     if (house.lit) {
+      // Window glow spilling onto the dusk, plus chimney smoke.
+      const glow = ctx.createRadialGradient(p.x, p.y - h * 0.45, 2, p.x, p.y - h * 0.45, w * 0.85);
+      glow.addColorStop(0, "rgba(255,205,110,.5)");
+      glow.addColorStop(1, "rgba(255,205,110,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - h * 0.45, w * 0.85, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = "#ffd977";
       ctx.fillRect(p.x - w * 0.28, p.y - h * 0.62, w * 0.2, h * 0.3);
       ctx.fillRect(p.x + w * 0.1, p.y - h * 0.62, w * 0.2, h * 0.3);
+      ctx.fillStyle = "rgba(245,235,225,.4)";
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(p.x + w * 0.3 + i * w * 0.12, p.y - h * 1.62 - i * h * 0.34,
+          w * (0.1 + i * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 }
@@ -284,6 +311,13 @@ function drawClouds(ctx, f, project) {
     if (!p) continue;
     const w = cloud.s * p.scale;
     if (w < 24 || w > 430 || p.depth < 300) continue;
+    // Warm sunlit rim on top, cooler shadowed belly below.
+    ctx.fillStyle = "rgba(255,190,140,.42)";
+    for (const [ox, oy, s] of [[0, -0.06, 1], [-0.45, 0.06, 0.7], [0.45, 0.04, 0.75], [0.1, -0.24, 0.62]]) {
+      ctx.beginPath();
+      ctx.ellipse(p.x + ox * w, p.y + oy * w * 0.4, w * 0.52 * s, w * 0.17 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = "rgba(255,205,190,.34)";
     for (const [ox, oy, s] of [[0, 0, 1], [-0.45, 0.12, 0.7], [0.45, 0.1, 0.75], [0.1, -0.18, 0.62]]) {
       ctx.beginPath();
@@ -366,10 +400,32 @@ function drawRings(ctx, f, project, t) {
     ctx.strokeStyle = "rgba(255,244,200,.8)";
     ctx.stroke();
     if (isNext && rPx > 16) {
+      // Number badge riding the top of the ring, chevrons pointing in.
+      const badgeR = Math.min(19, Math.max(11, rPx * 0.22));
+      ctx.beginPath();
+      ctx.arc(centre.x, centre.y - rPx, badgeR, 0, Math.PI * 2);
+      ctx.fillStyle = "#3a2410";
+      ctx.fill();
+      ctx.strokeStyle = "#ffd977";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
       ctx.fillStyle = "#fff3cf";
-      ctx.font = `700 ${Math.min(30, Math.max(15, rPx * 0.34))}px Georgia, serif`;
+      ctx.font = `700 ${badgeR * 1.05}px Georgia, serif`;
       ctx.textAlign = "center";
-      ctx.fillText(String(ring.index + 1), centre.x, centre.y - rPx - 10);
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(ring.index + 1), centre.x, centre.y - rPx + 1);
+      ctx.textBaseline = "alphabetic";
+      ctx.strokeStyle = "rgba(255,217,119,.9)";
+      ctx.lineWidth = Math.max(2.5, rPx * 0.05);
+      ctx.lineCap = "round";
+      for (const side of [-1, 1]) {
+        const ax = centre.x + side * rPx * 1.28;
+        ctx.beginPath();
+        ctx.moveTo(ax + side * rPx * 0.16, centre.y - rPx * 0.2);
+        ctx.lineTo(ax, centre.y);
+        ctx.lineTo(ax + side * rPx * 0.16, centre.y + rPx * 0.2);
+        ctx.stroke();
+      }
     }
   }
 }
@@ -542,6 +598,14 @@ export function drawPlane(ctx, f, t) {
     ctx.lineTo(x * s, 6 * s);
     ctx.stroke();
   }
+  // Sunset rim light along the upper wing's leading edge.
+  ctx.strokeStyle = "rgba(255,205,130,.85)";
+  ctx.lineWidth = 3 * s;
+  ctx.beginPath();
+  ctx.moveTo(-196 * s, -16 * s);
+  ctx.quadraticCurveTo(-108 * s, -40 * s, 0, -34 * s);
+  ctx.quadraticCurveTo(108 * s, -40 * s, 196 * s, -16 * s);
+  ctx.stroke();
   const blink = Math.sin(t * 6) > 0.2;
   ctx.beginPath();
   ctx.arc(-198 * s, -14 * s, 6 * s, 0, Math.PI * 2);
