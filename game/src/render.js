@@ -68,12 +68,12 @@ function terrainColor(x, z, h) {
     const sparkle = 0.5 + 0.5 * Math.sin(z * 0.08 + x * 0.2);
     return `rgb(${30 + sparkle * 30},${104 + sparkle * 42},${128 + sparkle * 34})`;
   }
-  if (h > 600) return "#c3b2d6";              // snow caps
-  if (h > 430) return "#6d5b88";              // bare dusk rock
-  if (h > 300) return "#4e5e4a";              // high pasture
-  if (h > 170) return "#37543c";              // pine slopes
-  if (h > 90) return "#4d6839";               // valley fields
-  return "#637a3e";                           // river meadow
+  if (h > 595) return "#d9c8e8";              // snow caps catching last light
+  if (h > 430) return "#7a6390";              // bare dusk rock, sun-warmed
+  if (h > 300) return "#5d7050";              // high pasture
+  if (h > 170) return "#3f6244";              // pine slopes
+  if (h > 90) return "#5a7a40";               // valley fields
+  return "#718c46";                           // river meadow
 }
 
 function drawSky(ctx, f, t) {
@@ -110,33 +110,53 @@ function drawSky(ctx, f, t) {
   ctx.fillStyle = "#ffe3a3";
   ctx.fill();
 
-  // Far ridge silhouettes, two layers of parallax.
+  // Far ridge silhouettes, two layers of parallax, snow on the crests.
   for (const [base, amp, color, par] of [
-    [452, 120, "rgba(74,44,96,.75)", 60],
-    [492, 92, "rgba(52,34,74,.9)", 130],
+    [452, 120, "rgba(96,62,118,.72)", 60],
+    [492, 92, "rgba(66,44,90,.88)", 130],
   ]) {
+    const crest = [];
     ctx.beginPath();
     ctx.moveTo(0, H);
     for (let x = 0; x <= W; x += 32) {
       const y = base - Math.abs(Math.sin((x + f.x * par * 0.01) * 0.006 + par)) * amp
         - Math.sin(x * 0.021 + par) * 18;
+      crest.push([x, y]);
       ctx.lineTo(x, y);
     }
     ctx.lineTo(W, H);
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
+    ctx.strokeStyle = "rgba(240,225,245,.55)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    crest.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.stroke();
   }
-  void t;
+
+  // A skein of geese crossing the sunset, wings beating.
+  ctx.strokeStyle = "rgba(38,22,52,.85)";
+  ctx.lineWidth = 2.4;
+  for (let i = 0; i < 7; i++) {
+    const gx = ((i * 137 + t * 26) % (W + 240)) - 120;
+    const gy = 128 + (i % 3) * 26 + Math.sin(t * 1.3 + i) * 5;
+    const flap = Math.sin(t * 7 + i * 1.4) * 6;
+    ctx.beginPath();
+    ctx.moveTo(gx - 13, gy + flap);
+    ctx.quadraticCurveTo(gx - 4, gy - 3, gx, gy);
+    ctx.quadraticCurveTo(gx + 4, gy - 3, gx + 13, gy + flap);
+    ctx.stroke();
+  }
 }
 
 function drawTerrain(ctx, f, project) {
   // Dusk ground haze below the horizon, so gaps between near quads
   // read as shadowed valley rather than sky.
   const haze = ctx.createLinearGradient(0, H * 0.42, 0, H);
-  haze.addColorStop(0, "#4a3560");
-  haze.addColorStop(0.4, "#3c2c50");
-  haze.addColorStop(1, "#2a1e40");
+  haze.addColorStop(0, "#6a4a72");
+  haze.addColorStop(0.4, "#4c3a5c");
+  haze.addColorStop(1, "#33264a");
   ctx.fillStyle = haze;
   ctx.fillRect(0, H * 0.42, W, H * 0.58);
   const zStart = Math.floor((f.z + 30) / 70) * 70;
@@ -167,7 +187,7 @@ function drawTerrain(ctx, f, project) {
       ctx.save();
       poly(ctx, pts, terrainColor(x + xStep / 2, z0 + 35, hAvg));
       if (shade !== 0) {
-        ctx.globalAlpha = Math.abs(shade) / 150;
+        ctx.globalAlpha = Math.abs(shade) / 230;
         poly(ctx, pts, shade > 0 ? "#ffd9a0" : "#1c1430");
       }
       ctx.restore();
@@ -233,8 +253,9 @@ function drawPines(ctx, f, project) {
 }
 
 function drawVillage(ctx, f, project) {
-  if (f.z < 3200 || f.z > 4700) return;
+  if (f.z < 500 || f.z > 5000) return;
   for (const house of villageHouses()) {
+    if (house.z < f.z - 80 || house.z > f.z + 1900) continue;
     const p = project(house.x, house.y, house.z);
     if (!p) continue;
     const w = house.w * p.scale;
@@ -273,6 +294,26 @@ function drawClouds(ctx, f, project) {
 }
 
 function drawRings(ctx, f, project, t) {
+  // Dashed golden guide line threading the rings still ahead, so the
+  // course reads as one line to fly, not floating circles.
+  const ahead = f.rings.filter((r) => !r.taken && !r.missed && r.z > f.z - 40 && r.z < f.z + 2100);
+  if (ahead.length > 1) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,214,110,.5)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 12]);
+    ctx.lineDashOffset = -t * 46;
+    ctx.beginPath();
+    let started = false;
+    for (const ring of ahead) {
+      const p = project(ring.x, ring.y, ring.z);
+      if (!p) continue;
+      if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
   for (const ring of f.rings) {
     if (ring.z < f.z - 40 || ring.z > f.z + 1600) continue;
     const centre = project(ring.x, ring.y, ring.z);
@@ -293,9 +334,27 @@ function drawRings(ctx, f, project, t) {
         ctx.fillRect(centre.x - Math.max(2, rPx * 0.06), centre.y, Math.max(4, rPx * 0.12), foot.y - centre.y);
       }
     }
+    if (isNext) {
+      const halo = ctx.createRadialGradient(centre.x, centre.y, rPx * 0.7, centre.x, centre.y, rPx * 1.55);
+      halo.addColorStop(0, "rgba(255,205,90,0)");
+      halo.addColorStop(0.72, "rgba(255,205,90,.34)");
+      halo.addColorStop(1, "rgba(255,205,90,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(centre.x, centre.y, rPx * 1.55, 0, Math.PI * 2);
+      ctx.fill();
+      // Sparkles orbiting the next ring.
+      ctx.fillStyle = "rgba(255,240,190,.95)";
+      for (let i = 0; i < 6; i++) {
+        const a = t * 2.2 + (i / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(centre.x + Math.cos(a) * rPx, centre.y + Math.sin(a) * rPx, Math.max(1.6, rPx * 0.045), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.beginPath();
     ctx.arc(centre.x, centre.y, Math.max(3, rPx), 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(2, rPx * 0.11);
+    ctx.lineWidth = Math.max(2.5, rPx * 0.13);
     ctx.strokeStyle = ring.taken ? "rgba(140,255,190,.55)"
       : ring.missed ? "rgba(200,120,120,.4)"
       : isNext ? `rgba(255,${205 + Math.round(Math.sin(t * 5) * 30)},80,.98)`
@@ -386,7 +445,7 @@ export function drawPlane(ctx, f, t) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(f.roll * 0.82);
-  const s = 1.06;
+  const s = 0.94;
 
   // Exhaust puffs trailing from the engine.
   ctx.fillStyle = "rgba(240,230,220,.28)";
@@ -552,6 +611,30 @@ export function drawPlane(ctx, f, t) {
   ctx.restore();
 }
 
+// Speed streaks at the frame edges: the air itself rushing past,
+// stronger with throttle, so a still frame still feels fast.
+function drawWindStreaks(ctx, f, t) {
+  const strength = Math.min(1, Math.max(0, (f.speed - 55) / 70));
+  if (strength <= 0.05) return;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,240,215,${0.08 + strength * 0.16})`;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 16; i++) {
+    const seed = i * 61.7;
+    const side = i % 2 === 0 ? -1 : 1;
+    const phase = ((seed + t * (320 + strength * 420)) % 560) / 560;
+    const x = W / 2 + side * (190 + phase * 430 + (i % 5) * 26);
+    const y = 120 + ((seed * 7) % 430) + phase * 60;
+    const len = 26 + phase * 74 * strength;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + side * len, y + len * 0.14);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawScene(ctx, f, t) {
   drawSky(ctx, f, t);
   const project = makeCamera(f);
@@ -562,5 +645,6 @@ export function drawScene(ctx, f, t) {
   drawRunway(ctx, f, project, t);
   drawRings(ctx, f, project, t);
   drawClouds(ctx, f, project);
+  drawWindStreaks(ctx, f, t);
   drawPlane(ctx, f, t);
 }

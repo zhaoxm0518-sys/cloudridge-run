@@ -52,10 +52,10 @@ function gauge(ctx, cx, cy, r, label, value, unit, frac, warn) {
   ctx.fill();
   ctx.textAlign = "center";
   ctx.fillStyle = DIM;
-  ctx.font = "700 15px Georgia, serif";
+  ctx.font = "700 16px Georgia, serif";
   ctx.fillText(label, cx, cy - r * 0.42);
   ctx.fillStyle = INK;
-  ctx.font = "700 27px Georgia, serif";
+  ctx.font = "700 31px Georgia, serif";
   ctx.fillText(value, cx, cy + r * 0.62);
   ctx.fillStyle = DIM;
   ctx.font = "600 13px Georgia, serif";
@@ -212,14 +212,17 @@ export function drawHud(ctx, f) {
 
   if (f.message && f.messageTimer > 0) {
     ctx.textAlign = "center";
-    ctx.font = "700 30px Georgia, serif";
-    ctx.fillStyle = "rgba(24,16,38,.72)";
-    const w = ctx.measureText(f.message).width + 52;
+    ctx.font = "700 33px Georgia, serif";
+    const w = ctx.measureText(f.message).width + 64;
+    ctx.fillStyle = "rgba(24,16,38,.8)";
     ctx.beginPath();
-    ctx.roundRect(W / 2 - w / 2, 96, w, 52, 14);
+    ctx.roundRect(W / 2 - w / 2, 94, w, 56, 14);
     ctx.fill();
+    ctx.strokeStyle = "rgba(255,201,77,.75)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.fillStyle = "#ffe9a8";
-    ctx.fillText(f.message, W / 2, 132);
+    ctx.fillText(f.message, W / 2, 133);
   }
   if (f.fuel <= 0 && !f.outcome) {
     ctx.textAlign = "center";

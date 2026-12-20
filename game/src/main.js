@@ -63,8 +63,8 @@ function parkForShot(name) {
   } else {
     // cover: mid-canyon, banked, next golden ring dead ahead
     const ring = f.rings[3];
-    f.z = ring.z - 470; f.x = ring.x - 105; f.y = ring.y + 26;
-    f.yaw = 0.07; f.pitch = 0.03; f.roll = 0.3;
+    f.z = ring.z - 448; f.x = ring.x - 92; f.y = ring.y + 22;
+    f.yaw = 0.07; f.pitch = 0.03; f.roll = 0.32;
     f.speed = 92; f.throttle = 0.78;
     f.ringsTaken = 3; f.score = 900; f.combo = 3; f.time = 46;
     f.fuel = 88;

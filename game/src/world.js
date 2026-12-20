@@ -91,11 +91,15 @@ export function pinesNear(zFrom, zTo) {
 
 export function villageHouses() {
   const houses = [];
-  for (let i = 0; i < 14; i++) {
-    const z = 3980 + i * 34 + hash(i * 7) * 18;
-    const side = i % 2 === 0 ? -1 : 1;
-    const x = valleyCenter(z) + side * (120 + hash(i * 13) * 90);
-    houses.push({ x, z, y: terrainHeight(x, z), w: 26 + hash(i * 3) * 16, lit: hash(i * 5) > 0.25 });
+  // Two hamlets: one early in the canyon, one before the plateau,
+  // windows lit against the dusk.
+  for (const [baseZ, count, seed0] of [[1520, 10, 300], [3980, 14, 0]]) {
+    for (let i = 0; i < count; i++) {
+      const z = baseZ + i * 34 + hash(seed0 + i * 7) * 18;
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = valleyCenter(z) + side * (120 + hash(seed0 + i * 13) * 90);
+      houses.push({ x, z, y: terrainHeight(x, z), w: 26 + hash(seed0 + i * 3) * 16, lit: hash(seed0 + i * 5) > 0.2 });
+    }
   }
   return houses;
 }
